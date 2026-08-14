@@ -273,3 +273,11 @@ body.through #grip { display: none; }  /* resizing needs the mouse; unlock first
   padding: 1px 6px; border-radius: 4px; pointer-events: none; white-space: nowrap;
 }
 #fpsHud[hidden] { display: none; }
+/* Moves every frame while the meter is on: forces real per-frame damage so the
+   reading is the window's actual presentation rate, not Chromium's idle tick. */
+#fpsHudSpin {
+  position: fixed; top: 20px; right: 50px; z-index: 999;
+  width: 8px; height: 3px; border-radius: 2px;
+  background: rgba(124,252,0,.7); pointer-events: none; will-change: transform;
+}
+#fpsHudSpin[hidden] { display: none; }

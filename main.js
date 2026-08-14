@@ -11,6 +11,13 @@ const path = require("path");
 const { moveGeom, resizeGeom } = require("./overlay-geom");
 const { clampToDisplay, sanitizeBounds } = require("./overlay-bounds");
 
+/* EQLC_NOVSYNC=1: don't wait for the compositor's vsync before presenting. On
+   the desktop the transparent overlay is capped/jittery below refresh; skipping
+   the vsync wait trades a possible tearing artifact for steadier frame pacing
+   (measured: jittery 84-119 -> flat ~117), which is what actually reads as
+   smooth in motion. Must be set before app is ready, so it's a launch flag. */
+if (process.env.EQLC_NOVSYNC) app.commandLine.appendSwitch("disable-gpu-vsync");
+
 const isDev = !app.isPackaged;
 
 /* Where the EQL client writes logs on a default Windows install. The client

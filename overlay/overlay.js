@@ -447,14 +447,23 @@ function setMode(clickThrough, opacity) {
    actually presenting it — so the real frame rate can be read in every scenario
    (focused, unfocused over the game, main window open/closed). When off it runs
    no rAF at all, so it costs nothing. */
-let fpsRaf = null, fpsBadge = null, fpsHist = [];
+let fpsRaf = null, fpsBadge = null, fpsSpin = null, fpsHist = [];
 function applyFpsMeter(on) {
   if (on && !fpsRaf) {
-    if (!fpsBadge) { fpsBadge = document.createElement("div"); fpsBadge.id = "fpsHud"; document.body.appendChild(fpsBadge); }
-    fpsBadge.hidden = false; fpsHist = [];
+    if (!fpsBadge) {
+      fpsBadge = document.createElement("div"); fpsBadge.id = "fpsHud"; document.body.appendChild(fpsBadge);
+      /* A strip that moves EVERY frame. Without it the page produces no damage
+         between text updates and Chromium relaxes the frame cadence — the meter
+         would then report the idle tick (~90) instead of what the window can
+         actually present. With per-frame damage, the reading is the real
+         presentation rate. */
+      fpsSpin = document.createElement("div"); fpsSpin.id = "fpsHudSpin"; document.body.appendChild(fpsSpin);
+    }
+    fpsBadge.hidden = false; fpsSpin.hidden = false; fpsHist = [];
     let f = 0, last = performance.now();
     const loop = (t) => {
       f++;
+      fpsSpin.style.transform = `translateX(${(t / 8) % 40}px)`;
       if (t - last >= 500) {
         const fps = Math.round(f * 1000 / (t - last));
         fpsHist.push(fps); if (fpsHist.length > 40) fpsHist.shift();
@@ -467,6 +476,7 @@ function applyFpsMeter(on) {
   } else if (!on && fpsRaf) {
     cancelAnimationFrame(fpsRaf); fpsRaf = null;
     if (fpsBadge) fpsBadge.hidden = true;
+    if (fpsSpin) fpsSpin.hidden = true;
   }
 }
 
