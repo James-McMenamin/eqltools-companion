@@ -263,3 +263,13 @@ body.through #grip { display: none; }  /* resizing needs the mouse; unlock first
 .oskl__s { color: #8d84a8; }
 .oskl--bank { color: #9d92ea; border-color: rgba(157,146,234,.35); }
 .oskl--word { color: #8d84a8; border-color: rgba(255,255,255,.12); }
+
+/* Opt-in FPS meter (right-click → Show FPS). Diagnostic only; pointer-events off
+   so it never eats a click over the game. */
+#fpsHud {
+  position: fixed; top: 2px; right: 5px; z-index: 999;
+  font: 700 11px/1.35 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: #7CFC00; background: rgba(0,0,0,.58);
+  padding: 1px 6px; border-radius: 4px; pointer-events: none; white-space: nowrap;
+}
+#fpsHud[hidden] { display: none; }

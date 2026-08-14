@@ -442,9 +442,38 @@ function setMode(clickThrough, opacity) {
   lockEl.hidden = !THROUGH;
 }
 
+/* Opt-in live FPS meter (right-click menu → "Show FPS", or EQLC_FPS=1). Measures
+   THIS window's requestAnimationFrame cadence — the rate the compositor is
+   actually presenting it — so the real frame rate can be read in every scenario
+   (focused, unfocused over the game, main window open/closed). When off it runs
+   no rAF at all, so it costs nothing. */
+let fpsRaf = null, fpsBadge = null, fpsHist = [];
+function applyFpsMeter(on) {
+  if (on && !fpsRaf) {
+    if (!fpsBadge) { fpsBadge = document.createElement("div"); fpsBadge.id = "fpsHud"; document.body.appendChild(fpsBadge); }
+    fpsBadge.hidden = false; fpsHist = [];
+    let f = 0, last = performance.now();
+    const loop = (t) => {
+      f++;
+      if (t - last >= 500) {
+        const fps = Math.round(f * 1000 / (t - last));
+        fpsHist.push(fps); if (fpsHist.length > 40) fpsHist.shift();
+        fpsBadge.textContent = `${fps} fps · ${Math.min(...fpsHist)}–${Math.max(...fpsHist)} · ${document.hasFocus() ? "focus" : "bg"}`;
+        f = 0; last = t;
+      }
+      fpsRaf = requestAnimationFrame(loop);
+    };
+    fpsRaf = requestAnimationFrame(loop);
+  } else if (!on && fpsRaf) {
+    cancelAnimationFrame(fpsRaf); fpsRaf = null;
+    if (fpsBadge) fpsBadge.hidden = true;
+  }
+}
+
 window.companion.onOverlayInit(({ opacity, clickThrough, prefs, feed, zone, quests, stats, sky }) => {
   if (prefs) PREFS = { ...PREFS, ...prefs };
   panelEl.style.zoom = PREFS.fontScale;
+  applyFpsMeter(PREFS.showFps);
   setMode(clickThrough, opacity);
   renderFilters();
   // a fresh window seeds from main's ring; a prefs re-init keeps the richer
