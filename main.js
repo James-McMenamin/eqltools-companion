@@ -5,10 +5,11 @@
    runs in the renderer via the vendored site modules (vendor/shared.js,
    vendor/parse.js), so the app can never disagree with eqltools.com. */
 "use strict";
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell, globalShortcut, protocol } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, globalShortcut, protocol, screen } = require("electron");
 const fs = require("fs");
 const path = require("path");
 const { moveGeom, resizeGeom } = require("./overlay-geom");
+const { clampToDisplay, sanitizeBounds } = require("./overlay-bounds");
 
 const isDev = !app.isPackaged;
 
@@ -165,7 +166,11 @@ function createMainWindow() {
 
 function createOverlayWindow() {
   if (overlayWin) return;
-  const o = SETTINGS.overlay, b = o.bounds;
+  /* Cap a saved bounds to the current display before using it — a monitor may
+     have been unplugged, or an older build stored an off-screen/oversized
+     window, and we must not hand that straight back to BrowserWindow. */
+  const o = SETTINGS.overlay,
+        b = o.bounds && sanitizeBounds(o.bounds, screen.getDisplayMatching(o.bounds).workArea);
   overlayWin = new BrowserWindow({
     width: b ? b.width : 340,
     height: o.collapsed ? OVERLAY_BAR_H : (b ? b.height : 240),
@@ -868,8 +873,13 @@ function setCollapsed(on) {
 ipcMain.on("overlay:move", (_e, dx, dy) => {
   if (!overlayWin || !overlayGeom) return;
   // Advance our own x/y by the delta; width/height pass through untouched, so a
-  // move can never grow the window regardless of display scale. See overlay-geom.
+  // move can never grow the window regardless of display scale (overlay-geom).
   overlayGeom = moveGeom(overlayGeom, dx, dy);
+  // Then clamp to the work area so the title bar can't be dragged off-screen.
+  const h = overlayAppliedHeight();
+  const wa = screen.getDisplayMatching({ x: overlayGeom.x, y: overlayGeom.y, width: overlayGeom.width, height: h }).workArea;
+  const { x, y } = clampToDisplay(overlayGeom.x, overlayGeom.y, overlayGeom.width, h, wa);
+  overlayGeom.x = x; overlayGeom.y = y;
   applyOverlayGeom();
   saveOverlayBounds();
 });
