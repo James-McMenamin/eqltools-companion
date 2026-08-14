@@ -66,8 +66,12 @@ function loadSettings() {
        bottom of the screen to get it out of the way. `height` is what to
        restore on expand, since the collapsed bounds overwrite the saved ones. */
     views: ["tracked", "loot", "stats", "sky"], collapsed: false, height: null,
+    // opt-in live frame-rate readout, toggled from the overlay's right-click menu
+    showFps: false,
     ...SETTINGS.overlay,
   };
+  // EQLC_FPS=1 forces the meter on for the session regardless of the saved pref
+  if (process.env.EQLC_FPS) SETTINGS.overlay.showFps = true;
   // a stored list from an older build predates any view added since
   if (!Array.isArray(SETTINGS.overlay.views) || !SETTINGS.overlay.views.length)
     SETTINGS.overlay.views = OVERLAY_VIEWS.slice();
@@ -186,7 +190,8 @@ function saveOverlayBounds() {
 const overlayPrefs = () => {
   const o = SETTINGS.overlay;
   return { fontScale: o.fontScale, showKills: o.showKills, questOnly: o.questOnly,
-           view: o.view, views: o.views, all: OVERLAY_VIEWS, collapsed: o.collapsed };
+           view: o.view, views: o.views, all: OVERLAY_VIEWS, collapsed: o.collapsed,
+           showFps: !!o.showFps };
 };
 
 /* Full overlay redraw: mode + prefs + the feed ring, so a prefs change (or a
@@ -755,6 +760,7 @@ function applyOverlayPrefs(p) {
   // the shown tab must be one that still exists
   if (!o.views.includes(o.view)) o.view = o.views[0];
   if (p.collapsed !== undefined) setCollapsed(!!p.collapsed);
+  if (p.showFps !== undefined) o.showFps = !!p.showFps;
   let mode = false;
   if (p.opacity !== undefined) { o.opacity = Math.min(1, Math.max(0.2, +p.opacity || 0.92)); mode = true; }
   if (p.clickThrough !== undefined) { o.clickThrough = !!p.clickThrough; mode = true; }
@@ -803,6 +809,9 @@ ipcMain.on("overlay:menu", () => {
       click: () => set({ showKills: !o.showKills }) },
     { label: "Loot feed: quest items only", type: "checkbox", checked: o.questOnly,
       click: () => set({ questOnly: !o.questOnly }) },
+    { label: "Show FPS meter", type: "checkbox", checked: !!o.showFps,
+      toolTip: "Live frame rate of this overlay window — a diagnostic",
+      click: () => set({ showFps: !o.showFps }) },
     { type: "separator" },
     { label: "Open the app window", click: () => { if (mainWin) { mainWin.show(); mainWin.focus(); } } },
     { label: "Hide the overlay", toolTip: "Ctrl+Shift+O", click: () => toggleOverlay(false) },
